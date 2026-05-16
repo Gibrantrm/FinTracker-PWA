@@ -1,0 +1,6 @@
+{
+  "name": "FinTrack PWA",
+  "description": "A minimal, high-performance finance tracking Progressive Web App built with Firebase and AI-powered categorization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
