@@ -1,17 +1,41 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Basic rules for the (default) database
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function isOwnedByAuth(fieldName) {
+      return signedIn() && request.resource.data[fieldName] == request.auth.uid;
+    }
+
+    function existingDocOwnedByAuth(fieldName) {
+      return signedIn() && resource.data[fieldName] == request.auth.uid;
+    }
+
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read: if isSelf(userId);
+      allow create: if isSelf(userId) && request.resource.data.uid == userId;
+      allow update: if isSelf(userId) && request.resource.data.uid == userId;
+      allow delete: if isSelf(userId);
     }
-    
-    match /transactions/{id} {
-      allow read, write: if request.auth != null && (resource == null || resource.data.userId == request.auth.uid);
+
+    match /transactions/{transactionId} {
+      allow read: if existingDocOwnedByAuth('userId');
+      allow create: if isOwnedByAuth('userId');
+      allow update: if existingDocOwnedByAuth('userId') && request.resource.data.userId == request.auth.uid;
+      allow delete: if existingDocOwnedByAuth('userId');
     }
-    
-    match /budgets/{id} {
-      allow read, write: if request.auth != null && (resource == null || resource.data.userId == request.auth.uid);
+
+    match /budgets/{budgetId} {
+      allow read: if existingDocOwnedByAuth('userId');
+      allow create: if isOwnedByAuth('userId');
+      allow update: if existingDocOwnedByAuth('userId') && request.resource.data.userId == request.auth.uid;
+      allow delete: if existingDocOwnedByAuth('userId');
     }
 
     match /{document=**} {
