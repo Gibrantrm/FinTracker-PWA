@@ -2,7 +2,7 @@ import express from "express";
 import path from "path";
 import { createServer as createViteServer } from "vite";
 import multer from "multer";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -27,8 +27,7 @@ async function startServer() {
         return res.status(500).json({ error: "Gemini API key is not configured on the server" });
       }
 
-      const genAI = new GoogleGenerativeAI(apiKey);
-      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+      const genAI = new GoogleGenAI({ apiKey });
       const prompt = `
         Analyze this receipt image and extract information in JSON format:
         {
@@ -41,18 +40,25 @@ async function startServer() {
         Only return the JSON object.
       `;
 
-      const result = await model.generateContent([
-        prompt,
-        {
-          inlineData: {
-            data: req.file.buffer.toString("base64"),
-            mimeType: req.file.mimetype,
+      const result = await genAI.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: [
+          {
+            role: "user",
+            parts: [
+              { text: prompt },
+              {
+                inlineData: {
+                  data: req.file.buffer.toString("base64"),
+                  mimeType: req.file.mimetype,
+                },
+              },
+            ],
           },
-        },
-      ]);
+        ],
+      });
 
-      const response = await result.response;
-      let text = response.text();
+      const text = result.text ?? "";
       const cleanedText = text.replace(/```json|```/g, "").trim();
       res.json(JSON.parse(cleanedText));
     } catch (error) {
